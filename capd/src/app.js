@@ -264,7 +264,7 @@ export function createApp(options = {}, { docs = true } = {}) {
             {
               name: "Health",
               description:
-                "Liveness and Valkey readiness checks. No authentication required",
+                "Liveness and database readiness checks. No authentication required",
             },
           ],
           info: {

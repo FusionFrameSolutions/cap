@@ -33,6 +33,7 @@ mock.module("cloudflare:workers", () => ({
   },
   waitUntil: () => {},
 }));
+mock.module("#sql", () => import("../src/workers/sql.js"));
 const { db, swapValues, sweep } = await import("../src/workers/db.js");
 
 const expOf = (k) =>
