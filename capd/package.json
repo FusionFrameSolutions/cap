@@ -8,7 +8,11 @@
     },
     "#db": {
       "workerd": "./src/workers/db.js",
-      "default": "./src/db.js"
+      "default": "./src/storage.js"
+    },
+    "#sql": {
+      "workerd": "./src/workers/sql.js",
+      "default": "./src/sqlite.js"
     },
     "#ipdb": {
       "workerd": "./src/workers/ipdb.js",

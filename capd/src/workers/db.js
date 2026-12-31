@@ -1,10 +1,9 @@
-import { env } from "cloudflare:workers";
+import { batch, close, stmt } from "#sql";
 
 const LIVE = "(exp IS NULL OR exp > ?)";
 const decoder = new TextDecoder();
 let lastPush = 0;
 
-const stmt = (query, ...args) => env.DB.prepare(query).bind(...args);
 const all = async (query, ...args) =>
   (await stmt(query, ...args).all()).results;
 const first = (query, ...args) => stmt(query, ...args).first();
@@ -47,9 +46,6 @@ const upsert = (k, f, t, v, exp, ttlMs) =>
 const inheritExp = (t) =>
   `INSERT INTO kv (k, f, t, v, exp) VALUES (?1, ?2, '${t}', ?3, (SELECT exp FROM kv WHERE k = ?1 AND (exp IS NULL OR exp > ?4) LIMIT 1)) ON CONFLICT (k, f) DO UPDATE SET v = excluded.v, exp = CASE WHEN kv.exp IS NOT NULL AND kv.exp <= ?4 THEN excluded.exp ELSE kv.exp END WHERE kv.v IS NOT excluded.v OR kv.exp <= ?4`;
 
-const batch = (statements) =>
-  statements.length ? env.DB.batch(statements) : Promise.resolve([]);
-
 async function get(k) {
   const row = await first(
     `SELECT v FROM kv WHERE k = ? AND f = '' AND ${LIVE}`,
@@ -64,10 +60,12 @@ async function setCommand(args) {
   let ttlMs = null;
   let nx = false;
   let xx = false;
+  let previous = false;
   for (let i = 0; i < opts.length; i++) {
     const o = String(opts[i]).toUpperCase();
     if (o === "NX") nx = true;
     else if (o === "XX") xx = true;
+    else if (o === "GET") previous = true;
     else if (o === "EX") ttlMs = Number(opts[++i]) * 1000;
     else if (o === "PX") ttlMs = Number(opts[++i]);
     else throw new Error(`SET option ${o} isn't supported on D1`);
@@ -75,6 +73,14 @@ async function setCommand(args) {
   const now = Date.now();
   const exp = ttlMs == null ? null : now + ttlMs;
   if (nx && xx) throw new Error("SET can't take both NX and XX");
+  if (previous) {
+    if (nx || xx) throw new Error("SET GET does not support NX or XX");
+    const [before] = await batch([
+      stmt(`SELECT v FROM kv WHERE k = ? AND f = '' AND ${LIVE}`, k, now),
+      upsert(k, "", "s", toStored(v), exp, ttlMs),
+    ]);
+    return asText(before.results[0]?.v);
+  }
   if (xx) {
     const row = await first(
       "UPDATE kv SET t = 's', v = ?2, exp = ?3 WHERE k = ?1 AND f = '' AND (exp IS NULL OR exp > ?4) RETURNING k",
@@ -431,7 +437,7 @@ async function send(cmd, args = []) {
   const now = Date.now();
   switch (String(cmd).toUpperCase()) {
     case "PING":
-      await first("SELECT 1 AS ok");
+      await first("SELECT 1 AS ok FROM kv LIMIT 1");
       return "PONG";
     case "SET":
       return setCommand(args);
@@ -648,7 +654,7 @@ const api = {
     );
     return list.length;
   },
-  close() {},
+  close,
 };
 
 export const db = api;

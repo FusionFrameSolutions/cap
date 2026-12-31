@@ -1,6 +1,6 @@
 import { RedisClient } from "bun";
 import { Elysia } from "elysia";
-import { db } from "#db";
+import { db, usesSqlite } from "#db";
 import { readableKeys } from "./account/scope.js";
 import { authBeforeHandle } from "./auth.js";
 import { valkeyOptions, valkeyUrl } from "./config.js";
@@ -29,6 +29,10 @@ const notify = (keys) => {
 };
 
 export async function startLive() {
+  if (usesSqlite) {
+    onFlush(notify);
+    return;
+  }
   try {
     subscriber = new RedisClient(valkeyUrl(), valkeyOptions());
     await subscriber.subscribe(

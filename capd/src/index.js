@@ -1,4 +1,4 @@
-import { db } from "#db";
+import { db, sweep, usesSqlite } from "#db";
 import { stopLive } from "#live";
 import { createApp, startup } from "./app.js";
 import { deprecated } from "./config.js";
@@ -11,7 +11,20 @@ const serverHostname = process.env.SERVER_HOSTNAME || "0.0.0.0";
 const SHUTDOWN_TIMEOUT_MS = 8_000;
 const MAX_BODY_BYTES = 1024 * 1024;
 
+if (usesSqlite) {
+  const { initializeSite } = await import("./initial-site.js");
+  await initializeSite(process.env);
+  delete process.env.CAP_SECRET;
+}
 await startup();
+
+// Expiry is checked on every read. Reclaim space in small batches so a
+// backlog after downtime doesn't block the HTTP server for a long sweep.
+if (usesSqlite) {
+  setInterval(() => {
+    sweep(1000, 1).catch((e) => console.warn("[cap] SQLite sweep:", e.message));
+  }, 1000).unref();
+}
 
 const app = createApp({
   serve: {

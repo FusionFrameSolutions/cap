@@ -133,6 +133,18 @@ const keyDefaults = {
   requireInteraction: false,
 };
 
+export function siteFields(siteKey, secretKey, name, config = keyDefaults) {
+  const sealed = sealSecret(siteKey, secretKey);
+  return {
+    name: name || siteKey,
+    secretHash: hashSecret(secretKey),
+    ...(sealed && { secretEnc: sealed }),
+    jwtSecret: randomBytes(32).toString("base64url"),
+    config: JSON.stringify(config),
+    created: String(Date.now()),
+  };
+}
+
 const obviousBotsSchema = t.Optional(
   t.Union([...DETECTION_ACTIONS.map((a) => t.Literal(a)), t.Null()]),
 );
@@ -336,9 +348,6 @@ export const server = new Elysia({
         .replace(/\+/g, "")
         .replace(/\//g, "")
         .replace(/=+$/, "")}`;
-      const jwtSecret = randomBytes(32).toString("base64url");
-      const sealed = sealSecret(siteKey, secretKey);
-
       const config = {
         ...keyDefaults,
         instrumentation: body?.instrumentation ?? true,
@@ -364,19 +373,8 @@ export const server = new Elysia({
         config.corsOrigins = body.corsOrigins;
       }
 
-      await db.hmset(`key:${siteKey}`, [
-        "name",
-        body?.name || siteKey,
-        "secretHash",
-        hashSecret(secretKey),
-        ...(sealed ? ["secretEnc", sealed] : []),
-        "jwtSecret",
-        jwtSecret,
-        "config",
-        JSON.stringify(config),
-        "created",
-        String(Date.now()),
-      ]);
+      const fields = siteFields(siteKey, secretKey, body?.name, config);
+      await db.hmset(`key:${siteKey}`, Object.entries(fields).flat());
       await db.sadd("keys", siteKey);
       const pid = emptyProject
         ? await fillEmptyProject(project, siteKey)
