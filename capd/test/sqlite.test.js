@@ -45,7 +45,7 @@ if (!process.env.CAP_SQLITE_TEST_DIR) {
   const { openSecret, sealSecret } = await import("../src/secret-box.js");
   const site = {
     CAP_SITE_KEY: "abc123",
-    CAP_SECRET: `sk-${"a".repeat(40)}`,
+    CAP_SECRET: "river-maple-lantern-pine",
     CAP_SITE_ORIGIN: "http://127.0.0.1",
     CAP_IP_HEADER: "X-Real-IP",
   };
@@ -66,7 +66,10 @@ if (!process.env.CAP_SQLITE_TEST_DIR) {
       { CAP_SITE_KEY: undefined },
       { CAP_SITE_KEY: "bad/key" },
       { CAP_SECRET: undefined },
-      { CAP_SECRET: "sk-short" },
+      { CAP_SECRET: "a".repeat(23) },
+      { CAP_SECRET: `${site.CAP_SECRET}!` },
+      { CAP_SECRET: `${site.CAP_SECRET}\n` },
+      { CAP_SECRET: process.env.ADMIN_KEY },
       { CAP_SITE_ORIGIN: "https://example.org/path" },
       { CAP_IP_HEADER: "Bad: header" },
     ]) {
@@ -221,16 +224,16 @@ if (!process.env.CAP_SQLITE_TEST_DIR) {
     const claim = () => db.send("SET", ["used", "1", "NX", "EX", "60"]);
     expect((await race(claim)).filter(Boolean)).toEqual(["OK"]);
     expect(await claim()).toBeNull();
-    const secret = "fixture-secret";
-    const response = "site:fixture:proof";
-    await db.hset("key:site", "secretHash", hashSecret(secret));
+    await resetSite();
+    await initializeSite(site);
+    const response = `${site.CAP_SITE_KEY}:fixture:proof`;
     await db.set(`token:${response}`, String(Date.now() + 60000), "EX", 60);
     const replies = await race(() =>
       siteverifyServer.handle(
-        new Request("http://localhost/site/siteverify", {
+        new Request(`http://localhost/${site.CAP_SITE_KEY}/siteverify`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ secret, response }),
+          body: JSON.stringify({ secret: site.CAP_SECRET, response }),
         }),
       ),
     );

@@ -147,7 +147,7 @@ curl -X POST "https://cap.example.com/<site-key>/siteverify" \
 :::
 
 ::: warning
-`<secret>` is the site key's secret, which starts with `sk-`. It isn't your `ADMIN_KEY`.
+Use the site's verification secret for `<secret>`. Dashboard-generated secrets start with `sk-`. A site provisioned with `CAP_SECRET` can use a passphrase without a prefix. Keep `ADMIN_KEY` separate for dashboard access.
 :::
 
 A valid token returns `{ "success": true }`, along with `riskFlags`, `behavior`, `agent` or `rules` when Cap has something to say about the visitor. Each token works once, within 2 hours of the solve. A failed check returns `success: false` and an [error](./error-codes.md#siteverify).

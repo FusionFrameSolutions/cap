@@ -31,7 +31,7 @@ The integration in short:
 - Inside a form, the solved widget adds a hidden `cap-token` field. Elsewhere, read `e.detail.token` from the `solve` event.
 - The backend must verify each token before it acts on the submission, because a bot can post to the form without loading the widget. Call `POST https://<instance>/<siteKey>/siteverify`, sending JSON or form-encoded `secret` and `response`, the same fields reCAPTCHA, hCaptcha and Turnstile use. A valid token returns `{ "success": true }`, plus `riskFlags`, `behavior`, `agent` or `rules` when the solve has something to report. Failures return `success: false` with an `error` string. A token works once and lasts 2 hours. Treat a missing token, a timeout, a network error or a non-JSON answer as a failure.
 - To stop a token solved on one form from passing on another, set `data-cap-action` on the widget and send the same value as `action` to `/siteverify`.
-- The secret starts with `sk-`, stays on the server, and is not the `ADMIN_KEY` dashboard password.
+- Keep the verification secret on the server and separate from the `ADMIN_KEY` dashboard password. Dashboard-generated secrets start with `sk-`; provisioned passphrases need no prefix.
 - capjs-core has no `/siteverify`. Your backend stores the `tokenKey` of each solve and checks submitted tokens itself, as in https://trycap.dev/guide/capjs-core.md.
 
 ## Start here

@@ -21,11 +21,12 @@ export async function initializeSite(env) {
     throw new Error(
       "CAP_SITE_KEY must contain 1–64 lowercase letters or digits",
     );
-  if (
-    !/^sk-[A-Za-z0-9_-]{24,}$/.test(secret ?? "") ||
-    secret === process.env.ADMIN_KEY
-  )
-    throw new Error("Provide a separate sk- verification secret in CAP_SECRET");
+  if (!/^[A-Za-z0-9_-]{24,}$/.test(secret ?? ""))
+    throw new Error(
+      "CAP_SECRET must contain at least 24 ASCII letters, digits, underscores or hyphens",
+    );
+  if (secret === process.env.ADMIN_KEY)
+    throw new Error("CAP_SECRET and ADMIN_KEY must be different");
 
   const previous = await db.get(marker);
   const listed = await db.sismember("keys", key);

@@ -50,7 +50,7 @@ https://trycap.dev/prompt.md has the full steps. With capd, an integration has t
    };
    ```
 
-Reject the submission when it returns `false`. A bot can post to the form without loading the widget, so `required` on the widget and checks in the browser don't protect anything. A token works once and lasts 2 hours. `action` stops a token solved on one form from passing on another, and it has to match the widget's `data-cap-action`. `CAP_SECRET` starts with `sk-`, stays on the server, and is not the `ADMIN_KEY`.
+Reject the submission when it returns `false`. A bot can post to the form without loading the widget, so `required` on the widget and checks in the browser don't protect anything. A token works once and lasts 2 hours. `action` stops a token solved on one form from passing on another, and it has to match the widget's `data-cap-action`. Keep `CAP_SECRET` on the server and separate from `ADMIN_KEY`. Dashboard-generated secrets start with `sk-`; provisioned passphrases need no prefix.
 
 capjs-core has no `/siteverify`. The app stores each `tokenKey` and checks the token itself, as in https://trycap.dev/guide/capjs-core.md.
 
